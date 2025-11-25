@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ensamblaje de Computadoras - Juego Educativo</title>
+    <style>
+        /* Variables de colores y estilos globales */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #2980b9;
+            --background-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --success-color: #27ae60;
+            --error-color: #e74c3c;
+            --card-color: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .components-panel, .assembly-area, .info-panel {
+            background-color: var(--card-color);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .components-panel {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .assembly-area {
+            flex: 2;
+            min-width: 400px;
+            min-height: 500px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="none" stroke="%233498db" stroke-width="1" stroke-dasharray="5,5"/></svg>');
+            background-color: #f8f9fa;
+            position: relative;
+            border: 2px dashed #bdc3c7;
+        }
+
+        .info-panel {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .component {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            cursor: move;
+            transition: all 0.3s ease;
+            text-align: center;
+            user-select: none;
+        }
+
+        .component:hover {
+            background-color: var(--accent-color);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .component.dragging {
+            opacity: 0.7;
+        }
+
+        .slot {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border: 2px dashed #95a5a6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.9rem;
+            background-color: rgba(255, 255, 255, 0.7);
+            transition: all 0.3s ease;
+        }
+
+        .slot.correct {
+            border-color: var(--success-color);
+            background-color: rgba(39, 174, 96, 0.1);
+        }
+
+        .slot.incorrect {
+            border-color: var(--error-color);
+            background-color: rgba(231, 76, 60, 0.1);
+        }
+
+        .component-placed {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background-color: var(--secondary-color);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .component-placed:hover {
+            transform: scale(1.05);
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback.show {
+            opacity: 1;
+        }
+
+        .feedback.correct {
+            background-color: rgba(39, 174, 96, 0.2);
+            color: var(--success-color);
+        }
+
+        .feedback.incorrect {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--error-color);
+        }
+
+        .score-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            background-color: var(--secondary-color);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .results-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .results-content h2 {
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .results-content p {
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            .components-panel, .assembly-area, .info-panel {
+                min-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ensamblaje de Computadoras</h1>
+            <p class="subtitle">Aprende sobre hardware mediante este juego interactivo</p>
+        </header>
+
+        <div class="score-panel">
+            <div>Puntuación: <span id="score">0</span></div>
+            <div>Componentes colocados: <span id="placed-count">0</span>/<span id="total-components">0</span></div>
+        </div>
+
+        <div class="game-area">
+            <div class="components-panel">
+                <h2>Componentes</h2>
+                <div id="components-list">
+                    <!-- Los componentes se generarán dinámicamente con JavaScript -->
+                </div>
+            </div>
+
+            <div class="assembly-area" id="assembly-area">
+                <h2>Área de Ensamblaje</h2>
+                <!-- Los slots se generarán dinámicamente con JavaScript -->
+            </div>
+
+            <div class="info-panel">
+                <h2>Información</h2>
+                <div id="component-info">
+                    <p>Selecciona o arrastra un componente para ver su información.</p>
+                </div>
+                <div class="feedback" id="feedback"></div>
+                <div class="controls">
+                    <button id="check-btn">Verificar</button>
+                    <button id="reset-btn">Reiniciar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="results-modal" id="results-modal">
+        <div class="results-content">
+            <h2>¡Juego Completado!</h2>
+            <p id="results-message"></p>
+            <button id="play-again-btn">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Datos de los componentes de computadora
+        const computerComponents = [
+            {
+                id: 'cpu',
+                name: 'CPU (Procesador)',
+                description: 'Es el cerebro de la computadora, ejecuta instrucciones y procesa datos.',
+                correctSlot: 'socket-cpu'
+            },
+            {
+                id: 'ram',
+                name: 'Memoria RAM',
+                description: 'Almacena temporalmente los datos que la CPU necesita acceder rápidamente.',
+                correctSlot: 'slots-ram'
+            },
+            {
+                id: 'motherboard',
+                name: 'Placa Madre',
+                description: 'Conecta todos los componentes de la computadora y permite su comunicación.',
+                correctSlot: 'case'
+            },
+            {
+                id: 'hdd',
+                name: 'Disco Duro',
+                description: 'Almacena permanentemente el sistema operativo, programas y archivos.',
+                correctSlot: 'bay-hdd'
+            },
+            {
+                id: 'gpu',
+                name: 'Tarjeta Gráfica',
+                description: 'Procesa y renderiza imágenes, videos y gráficos para mostrarlos en pantalla.',
+                correctSlot: 'pcie-slot'
+            },
+            {
+                id: 'psu',
+                name: 'Fuente de Poder',
+                description: 'Convierte la energía eléctrica de la pared a voltajes utilizables por los componentes.',
+                correctSlot: 'psu-mount'
+            },
+            {
+                id: 'cooler',
+                name: 'Ventilador/Disipador',
+                description: 'Mantiene la temperatura adecuada de los componentes críticos como la CPU.',
+                correctSlot: 'cpu-cooler-mount'
+            }
+        ];
+
+        // Datos de las ubicaciones en la placa madre
+        const motherboardSlots = [
+            { id: 'socket-cpu', name: 'Socket CPU', top: '10%', left: '40%' },
+            { id: 'slots-ram', name: 'Slots RAM', top: '25%', left: '20%' },
+            { id: 'pcie-slot', name: 'Slot PCIe', top: '50%', left: '30%' },
+            { id: 'bay-hdd', name: 'Bahía HDD', top: '70%', left: '60%' },
+            { id: 'psu-mount', name: 'Montaje PSU', top: '80%', left: '10%' },
+            { id: 'cpu-cooler-mount', name: 'Montaje Cooler', top: '5%', left: '40%' },
+            { id: 'case', name: 'Carcasa', top: '40%', left: '50%', width: '200px', height: '150px' }
+        ];
+
+        // Variables del juego
+        let score = 0;
+        let placedComponents = [];
+        let draggedComponent = null;
+
+        // Inicializar el juego cuando se carga la página
+        document.addEventListener('DOMContentLoaded', initGame);
+
+        function initGame() {
+            createComponents();
+            createSlots();
+            setupEventListeners();
+            updateScoreDisplay();
+        }
+
+        // Crear elementos de componentes arrastrables
+        function createComponents() {
+            const componentsList = document.getElementById('components-list');
+            
+            computerComponents.forEach(component => {
+                const componentElement = document.createElement('div');
+                componentElement.className = 'component';
+                componentElement.id = `component-${component.id}`;
+                componentElement.textContent = component.name;
+                componentElement.draggable = true;
+                componentElement.dataset.id = component.id;
+                componentElement.dataset.name = component.name;
+                componentElement.dataset.description = component.description;
+                componentElement.dataset.correctSlot = component.correctSlot;
+                
+                componentsList.appendChild(componentElement);
+            });
+            
+            document.getElementById('total-components').textContent = computerComponents.length;
+        }
+
+        // Crear slots en el área de ensamblaje
+        function createSlots() {
+            const assemblyArea = document.getElementById('assembly-area');
+            
+            motherboardSlots.forEach(slot => {
+                const slotElement = document.createElement('div');
+                slotElement.className = 'slot';
+                slotElement.id = `slot-${slot.id}`;
+                slotElement.textContent = slot.name;
+                slotElement.style.top = slot.top;
+                slotElement.style.left = slot.left;
+                
+                if (slot.width) slotElement.style.width = slot.width;
+                if (slot.height) slotElement.style.height = slot.height;
+                
+                slotElement.dataset.id = slot.id;
+                
+                assemblyArea.appendChild(slotElement);
+            });
+        }
+
+        // Configurar event listeners para drag & drop y otros eventos
+        function setupEventListeners() {
+            // Eventos para componentes arrastrables
+            document.querySelectorAll('.component').forEach(component => {
+                component.addEventListener('dragstart', handleDragStart);
+                component.addEventListener('click', handleComponentClick);
+            });
+            
+            // Eventos para slots
+            document.querySelectorAll('.slot').forEach(slot => {
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('dragenter', handleDragEnter);
+                slot.addEventListener('dragleave', handleDragLeave);
+            });
+            
+            // Eventos para botones
+            document.getElementById('check-btn').addEventListener('click', checkPlacements);
+            document.getElementById('reset-btn').addEventListener('click', resetGame);
+            document.getElementById('play-again-btn').addEventListener('click', resetGame);
+            
+            // Prevenir comportamiento por defecto en el área de ensamblaje
+            document.getElementById('assembly-area').addEventListener('dragover', e => e.preventDefault());
+        }
+
+        // Manejar inicio de arrastre
+        function handleDragStart(e) {
+            draggedComponent = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.id);
+            
+            // Mostrar información del componente que se está arrastrando
+            showComponentInfo(e.target.dataset.id);
+        }
+
+        // Permitir soltar en los slots
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        // Efecto visual al entrar en un slot
+        function handleDragEnter(e) {
+            e.preventDefault();
+            e.target.classList.add('drag-over');
+        }
+
+        // Efecto visual al salir de un slot
+        function handleDragLeave(e) {
+            e.target.classList.remove('drag-over');
+        }
+
+        // Manejar cuando se suelta un componente en un slot
+        function handleDrop(e) {
+            e.preventDefault();
+            e.target.classList.remove('drag-over');
+            
+            if (draggedComponent) {
+                const componentId = draggedComponent.dataset.id;
+                const slotId = e.target.dataset.id;
+                
+                // Verificar si el componente ya fue colocado
+                if (isComponentPlaced(componentId)) {
+                    showFeedback('Este componente ya ha sido colocado.', 'incorrect');
+                    return;
+                }
+                
+                // Colocar el componente
+                placeComponent(componentId, slotId, e.target);
+                
+                // Limpiar referencia
+                draggedComponent.classList.remove('dragging');
+                draggedComponent = null;
+            }
+        }
+
+        // Manejar clic en componente (para dispositivos táctiles)
+        function handleComponentClick(e) {
+            const componentId = e.target.dataset.id;
+            showComponentInfo(componentId);
+        }
+
+        // Mostrar información del componente
+        function showComponentInfo(componentId) {
+            const component = computerComponents.find(c => c.id === componentId);
+            const infoPanel = document.getElementById('component-info');
+            
+            if (component) {
+                infoPanel.innerHTML = `
+                    <h3>${component.name}</h3>
+                    <p>${component.description}</p>
+                    <p><strong>Ubicación correcta:</strong> ${getSlotName(component.correctSlot)}</p>
+                `;
+            }
+        }
+
+        // Obtener nombre del slot por ID
+        function getSlotName(slotId) {
+            const slot = motherboardSlots.find(s => s.id === slotId);
+            return slot ? slot.name : 'Desconocida';
+        }
+
+        // Verificar si un componente ya fue colocado
+        function isComponentPlaced(componentId) {
+            return placedComponents.some(pc => pc.componentId === componentId);
+        }
+
+        // Colocar un componente en un slot
+        function placeComponent(componentId, slotId, slotElement) {
+            const component = computerComponents.find(c => c.id === componentId);
+            
+            if (!component) return;
+            
+            // Crear elemento visual del componente colocado
+            const placedElement = document.createElement('div');
+            placedElement.className = 'component-placed';
+            placedElement.textContent = component.name;
+            placedElement.style.top = slotElement.style.top;
+            placedElement.style.left = slotElement.style.left;
+            
+            // Ajustar posición para centrar en el slot
+            const slotRect = slotElement.getBoundingClientRect();
+            const assemblyRect = document.getElementById('assembly-area').getBoundingClientRect();
+            
+            placedElement.style.top = `${slotRect.top - assemblyRect.top + (slotRect.height - 100) / 2}px`;
+            placedElement.style.left = `${slotRect.left - assemblyRect.left + (slotRect.width - 100) / 2}px`;
+            
+            placedElement.dataset.componentId = componentId;
+            placedElement.dataset.slotId = slotId;
+            
+            // Agregar al área de ensamblaje
+            document.getElementById('assembly-area').appendChild(placedElement);
+            
+            // Agregar a la lista de componentes colocados
+            placedComponents.push({
+                componentId: componentId,
+                slotId: slotId,
+                element: placedElement
+            });
+            
+            // Actualizar contador
+            updatePlacedCount();
+            
+            // Mostrar retroalimentación
+            const isCorrect = component.correctSlot === slotId;
+            if (isCorrect) {
+                showFeedback('✅ ¡Correcto! Componente colocado en la ubicación adecuada.', 'correct');
+                score += 10;
+                updateScoreDisplay();
+            } else {
+                showFeedback('❌ Ubicación incorrecta. Intenta colocar este componente en otra posición.', 'incorrect');
+            }
+            
+            // Marcar visualmente el slot
+            slotElement.classList.add(isCorrect ? 'correct' : 'incorrect');
+        }
+
+        // Mostrar mensaje de retroalimentación
+        function showFeedback(message, type) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.className = `feedback ${type} show`;
+            
+            // Ocultar después de 3 segundos
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 3000);
+        }
+
+        // Actualizar contador de componentes colocados
+        function updatePlacedCount() {
+            document.getElementById('placed-count').textContent = placedComponents.length;
+        }
+
+        // Actualizar display de puntuación
+        function updateScoreDisplay() {
+            document.getElementById('score').textContent = score;
+        }
+
+        // Verificar todas las colocaciones
+        function checkPlacements() {
+            let correctCount = 0;
+            
+            placedComponents.forEach(pc => {
+                const component = computerComponents.find(c => c.id === pc.componentId);
+                if (component && component.correctSlot === pc.slotId) {
+                    correctCount++;
+                }
+            });
+            
+            if (correctCount === computerComponents.length) {
+                showResults();
+            } else {
+                showFeedback(`Tienes ${correctCount} de ${computerComponents.length} componentes correctos. Sigue intentando.`, 'incorrect');
+            }
+        }
+
+        // Mostrar resultados finales
+        function showResults() {
+            const percentage = (score / (computerComponents.length * 10)) * 100;
+            let message = '';
+            
+            if (percentage >= 90) {
+                message = `¡Excelente! Obtuviste ${score} puntos (${percentage.toFixed(0)}%). Eres un experto en hardware.`;
+            } else if (percentage >= 70) {
+                message = `¡Muy bien! Obtuviste ${score} puntos (${percentage.toFixed(0)}%). Tienes buen conocimiento de hardware.`;
+            } else if (percentage >= 50) {
+                message = `¡Buen trabajo! Obtuviste ${score} puntos (${percentage.toFixed(0)}%). Sigue practicando.`;
+            } else {
+                message = `Obtuviste ${score} puntos (${percentage.toFixed(0)}%). Sigue aprendiendo sobre los componentes de computadoras.`;
+            }
+            
+            document.getElementById('results-message').textContent = message;
+            document.getElementById('results-modal').style.display = 'flex';
+        }
+
+        // Reiniciar el juego
+        function resetGame() {
+            // Limpiar componentes colocados
+            placedComponents.forEach(pc => {
+                if (pc.element && pc.element.parentNode) {
+                    pc.element.parentNode.removeChild(pc.element);
+                }
+            });
+            
+            // Reiniciar variables
+            score = 0;
+            placedComponents = [];
+            
+            // Limpiar clases de los slots
+            document.querySelectorAll('.slot').forEach(slot => {
+                slot.classList.remove('correct', 'incorrect', 'drag-over');
+            });
+            
+            // Ocultar modal de resultados
+            document.getElementById('results-modal').style.display = 'none';
+            
+            // Actualizar displays
+            updateScoreDisplay();
+            updatePlacedCount();
+            
+            // Limpiar panel de información
+            document.getElementById('component-info').innerHTML = 
+                '<p>Selecciona o arrastra un componente para ver su información.</p>';
+        }
+    </script>
+</body>
+</html>
